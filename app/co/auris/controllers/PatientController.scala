@@ -72,10 +72,16 @@ class PatientController @Inject() (
             .orElse(profile.dateOfBirth)
           val phone = (body \ "phone").asOpt[String].filter(_.trim.nonEmpty).orElse(profile.phone)
 
-          patientRepository.updateProfile(profile.id, firstName, lastName, dateOfBirth, phone).flatMap { _ =>
-            patientRepository.findById(profile.id).map {
-              case None    => InternalServerError(apiError("INTERNAL_ERROR", "Failed to load updated profile."))
-              case Some(p) => Ok(Json.toJson(p))
+          val isUnderage = dateOfBirth.exists(dob => java.time.Period.between(dob, java.time.LocalDate.now()).getYears < 18)
+
+          if (isUnderage) {
+            Future.successful(BadRequest(apiError("UNDERAGE", "You must be 18 or over to use Auris.")))
+          } else {
+            patientRepository.updateProfile(profile.id, firstName, lastName, dateOfBirth, phone).flatMap { _ =>
+              patientRepository.findById(profile.id).map {
+                case None    => InternalServerError(apiError("INTERNAL_ERROR", "Failed to load updated profile."))
+                case Some(p) => Ok(Json.toJson(p))
+              }
             }
           }
       }

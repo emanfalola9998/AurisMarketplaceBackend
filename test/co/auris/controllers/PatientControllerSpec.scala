@@ -65,6 +65,18 @@ class PatientControllerSpec extends AnyWordSpec with Matchers with PlayIntegrati
       (body \ "phone").as[String] mustBe "+44 7700 900456"
     }
 
+    "reject a date of birth implying the patient is under 18" in {
+      val accessToken = signUpPatient("underage-update@example.com")
+      val under18Dob = java.time.LocalDate.now().minusYears(17).toString
+
+      val res = route(app, FakeRequest(PUT, "/api/patients/profile")
+        .withHeaders("Authorization" -> s"Bearer $accessToken")
+        .withJsonBody(Json.obj("dateOfBirth" -> under18Dob))).get
+
+      status(res) mustBe BAD_REQUEST
+      (contentAsJson(res) \ "code").as[String] mustBe "UNDERAGE"
+    }
+
     "reject requests with no Authorization header" in {
       val res = route(app, FakeRequest(PUT, "/api/patients/profile")
         .withJsonBody(Json.obj("firstName" -> "Charlotte"))).get
