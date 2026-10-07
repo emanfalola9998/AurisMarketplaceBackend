@@ -120,14 +120,6 @@ class DeleteAccountSpec extends AnyWordSpec with Matchers with PlayIntegrationSp
       stillActive.isActive mustBe true
     }
 
-    "reject a surgeon (not yet supported)" in {
-      val token = signUp("delete-surgeon-reject@example.com", "surgeon", "correctPass123")
-
-      val res = deleteAccount(token, "correctPass123")
-
-      status(res) mustBe FORBIDDEN
-    }
-
     "reject requests with no Authorization header" in {
       val res = route(app, FakeRequest(DELETE, "/api/patients/account")
         .withJsonBody(Json.obj("password" -> "whatever"))).get

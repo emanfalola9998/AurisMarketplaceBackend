@@ -105,6 +105,33 @@ class SurgeonRepository @Inject() (
         .update((Some(avatarUrl), OffsetDateTime.now(ZoneOffset.UTC)))
     )
 
+  /** Account deletion: clears personal/professional fields but keeps the
+    * row, since bookings/enquiries/reviews reference it (no ON DELETE
+    * CASCADE) — mirrors PatientRepository.anonymize. Also pulls the profile
+    * off the public marketplace (profileLive = false) and clears the Stripe
+    * customer link; the active subscription itself is cancelled separately
+    * via PaymentService before this runs.
+    */
+  def anonymize(id: UUID): Future[Int] =
+    db.run(
+      SurgeonProfiles
+        .filter(_.id === id)
+        .map(s => (
+          s.firstName, s.lastName, s.gmcNumber, s.qualifications, s.medicalSchool,
+          s.graduationYear, s.fellowships, s.specialty, s.subspecialties, s.hospital,
+          s.city, s.address, s.languages, s.bio, s.procedures, s.avatarUrl,
+          s.profileComplete, s.profileLive, s.stripeCustomerId, s.subscriptionStatus,
+          s.subscriptionRenewsAt, s.updatedAt
+        ))
+        .update((
+          "Deleted", "", "", Nil, None,
+          None, None, "", Nil, "",
+          "", None, Nil, None, Nil, None,
+          false, false, None, SubscriptionStatus.None,
+          None, OffsetDateTime.now(ZoneOffset.UTC)
+        ))
+    )
+
   // ─── Billing ───────────────────────────────────────────────────────────────
 
   def findByStripeCustomerId(customerId: String): Future[Option[SurgeonProfile]] =

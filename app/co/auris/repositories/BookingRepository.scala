@@ -171,6 +171,23 @@ class BookingRepository @Inject() (
     )
   }
 
+  /** Same as cancelAllFutureActiveForPatient, for the surgeon side of
+    * account deletion — a deleted surgeon can't honour anything still on
+    * the books either. */
+  def cancelAllFutureActiveForSurgeon(surgeonId: UUID): Future[Int] = {
+    val now = OffsetDateTime.now(ZoneOffset.UTC)
+    db.run(
+      Bookings
+        .filter { b =>
+          b.surgeonId === surgeonId &&
+          b.scheduledAt > now &&
+          !b.status.inSet(InactiveStatuses)
+        }
+        .map(b => (b.status, b.cancelledAt, b.cancellationNote, b.updatedAt))
+        .update((BookingStatus.CancelledBySurgeon, Some(now), Some("Account deleted"), now))
+    )
+  }
+
   def listBookingsForSurgeon(
                               surgeonId: UUID,
                               status:    Option[BookingStatus] = None

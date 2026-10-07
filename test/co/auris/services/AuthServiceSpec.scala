@@ -31,6 +31,7 @@ class AuthServiceSpec extends AnyWordSpec
   private var bookingRepository: BookingRepository = _
   private var jwtService:        JwtService        = _
   private var notificationService: NotificationService = _
+  private var paymentService:    PaymentService    = _
   private var service: AuthService = _
 
   // Bcrypt at 4 rounds instead of the app's 12 — same code path, far faster tests.
@@ -43,9 +44,10 @@ class AuthServiceSpec extends AnyWordSpec
     bookingRepository    = mock[BookingRepository]
     jwtService           = mock[JwtService]
     notificationService  = mock[NotificationService]
+    paymentService        = mock[PaymentService]
     service = new AuthService(
       userRepository, patientRepository, surgeonRepository, bookingRepository,
-      jwtService, notificationService, testConfig
+      jwtService, notificationService, paymentService, testConfig
     )
 
     // Common stubs used by nearly every path that issues tokens.

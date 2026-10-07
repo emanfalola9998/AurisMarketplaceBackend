@@ -8,7 +8,7 @@ package co.auris.services
 import com.stripe.Stripe
 import com.stripe.model.{Customer, Event, PaymentIntent, Product, Subscription}
 import com.stripe.net.{RequestOptions, Webhook}
-import com.stripe.param.{CustomerCreateParams, PaymentIntentCreateParams, ProductCreateParams, SubscriptionCreateParams}
+import com.stripe.param.{CustomerCreateParams, PaymentIntentCreateParams, ProductCreateParams, SubscriptionCreateParams, SubscriptionListParams}
 import play.api.Configuration
 
 import java.util.UUID
@@ -118,5 +118,19 @@ class PaymentService @Inject() (config: Configuration)(implicit ec: ExecutionCon
     val invoice       = subscription.getLatestInvoiceObject
     val clientSecret  = invoice.getConfirmationSecret.getClientSecret
     SubscriptionResult(subscription.getId, clientSecret)
+  }
+
+  /** The subscription id itself is never persisted after creation (only
+   *  stripeCustomerId is) — list the customer's active subscriptions from
+   *  Stripe directly rather than needing a stored id. Used when a surgeon
+   *  deletes their account, so membership billing actually stops instead
+   *  of continuing to charge someone who no longer has a profile.
+   */
+  def cancelActiveSubscriptionsForCustomer(customerId: String): Future[Unit] = Future {
+    val params = SubscriptionListParams.builder()
+      .setCustomer(customerId)
+      .setStatus(SubscriptionListParams.Status.ACTIVE)
+      .build()
+    Subscription.list(params).getData.asScala.foreach(_.cancel())
   }
 }

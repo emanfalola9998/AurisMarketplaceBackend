@@ -32,6 +32,7 @@ POST    /api/surgeons/profile/avatar    co.auris.controllers.SurgeonController.u
 GET     /api/surgeons/availability      co.auris.controllers.SurgeonController.myAvailability
 PUT     /api/surgeons/availability      co.auris.controllers.SurgeonController.updateAvailability
 GET     /api/surgeons/dashboard         co.auris.controllers.SurgeonController.dashboard
+DELETE  /api/surgeons/account           co.auris.controllers.SurgeonController.deleteAccount
 POST    /api/surgeons/membership/subscribe co.auris.controllers.BillingController.subscribeToMembership
 
 GET     /api/surgeons/:id               co.auris.controllers.SurgeonController.findById(id: java.util.UUID)

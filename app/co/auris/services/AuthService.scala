@@ -57,6 +57,7 @@ class AuthService @Inject() (
                               bookingRepository:   BookingRepository,
                               jwtService:          JwtService,
                               notificationService: NotificationService,
+                              paymentService:      PaymentService,
                               config:              Configuration
                             )(implicit ec: ExecutionContext) {
 
@@ -168,26 +169,27 @@ class AuthService @Inject() (
 
   // ─── Account deletion ──────────────────────────────────────────────────────
   //
-  // Patient-only for now (the only role with a "Delete account" button).
-  // This is a soft delete: bookings/enquiries/reviews reference the profile
-  // row with no ON DELETE CASCADE, so a hard delete of the user or patient
-  // row would fail with a foreign key violation the moment any booking
-  // history exists. Instead: verify the password, cancel anything still
-  // scheduled, wipe personal fields, deactivate the account, and free up
-  // the email behind a placeholder so it can be reused for a fresh sign-up.
+  // Patient and surgeon only (admin accounts are managed internally, not
+  // self-service). This is a soft delete: bookings/enquiries/reviews
+  // reference the profile row with no ON DELETE CASCADE, so a hard delete
+  // of the user or profile row would fail with a foreign key violation the
+  // moment any booking history exists. Instead: verify the password,
+  // cancel anything still scheduled, wipe personal fields, deactivate the
+  // account, and free up the email behind a placeholder so it can be
+  // reused for a fresh sign-up.
 
   def deleteAccount(userId: UUID, password: String): Future[Either[AuthError, Unit]] =
     userRepository.findById(userId).flatMap {
       case None =>
         Future.successful(Left(AuthError.UserNotFound))
 
-      case Some(user) if user.role != UserRole.Patient =>
+      case Some(user) if user.role != UserRole.Patient && user.role != UserRole.Surgeon =>
         Future.successful(Left(AuthError.RoleNotSupported))
 
       case Some(user) if !BCrypt.checkpw(password, user.passwordHash) =>
         Future.successful(Left(AuthError.InvalidCredentials))
 
-      case Some(user) =>
+      case Some(user) if user.role == UserRole.Patient =>
         patientRepository.findByUserId(user.id).flatMap {
           case None =>
             Future.successful(Left(AuthError.UserNotFound))
@@ -198,6 +200,25 @@ class AuthService @Inject() (
               _ <- bookingRepository.cancelAllFutureActiveForPatient(patient.id)
               _ <- userRepository.revokeAllRefreshTokensForUser(user.id)
               _ <- patientRepository.anonymize(patient.id)
+              _ <- userRepository.deactivateAndAnonymizeEmail(user.id, anonymizedEmail)
+            } yield Right(())
+        }
+
+      case Some(user) =>
+        surgeonRepository.findByUserId(user.id).flatMap {
+          case None =>
+            Future.successful(Left(AuthError.UserNotFound))
+
+          case Some(surgeon) =>
+            val anonymizedEmail = s"deleted-${user.id}@deleted.auris.co"
+            for {
+              _ <- surgeon.stripeCustomerId match {
+                     case Some(customerId) => paymentService.cancelActiveSubscriptionsForCustomer(customerId)
+                     case None             => Future.successful(())
+                   }
+              _ <- bookingRepository.cancelAllFutureActiveForSurgeon(surgeon.id)
+              _ <- userRepository.revokeAllRefreshTokensForUser(user.id)
+              _ <- surgeonRepository.anonymize(surgeon.id)
               _ <- userRepository.deactivateAndAnonymizeEmail(user.id, anonymizedEmail)
             } yield Right(())
         }
