@@ -6,6 +6,7 @@ import co.auris.actions.{JwtAuthAction, RateLimitAction}
 import co.auris.models._
 import co.auris.repositories.PatientRepository
 import co.auris.services.{BookingError, BookingService, BookingWithPayment, ConfirmPaymentError}
+import play.api.Configuration
 import play.api.libs.json._
 import play.api.mvc._
 
@@ -20,14 +21,29 @@ class BookingController @Inject() (
                                     authAction:        JwtAuthAction,
                                     rateLimitAction:   RateLimitAction,
                                     bookingService:    BookingService,
-                                    patientRepository: PatientRepository
+                                    patientRepository: PatientRepository,
+                                    config:            Configuration
                                   )(implicit ec: ExecutionContext)
   extends AbstractController(cc) {
+
+  private val bookingsOpen = config.get[Boolean]("auris.features.bookingsOpen")
+
+  // Pre-launch gate: while auris.features.bookingsOpen is false no one can
+  // create an enquiry or booking. Everything else (viewing, cancelling,
+  // surgeon-side actions) is unaffected.
+  private val bookingsGate: ActionFilter[Request] = new ActionFilter[Request] {
+    override protected def executionContext: ExecutionContext = ec
+    override protected def filter[A](request: Request[A]): Future[Option[Result]] =
+      Future.successful(
+        if (bookingsOpen) None
+        else Some(Forbidden(apiError("BOOKINGS_NOT_OPEN", "Bookings aren't open yet. Join the waitlist and we'll let you know when they are.")))
+      )
+  }
 
   // ─── POST /api/enquiries ──────────────────────────────────────────────────
 
   def createEnquiry: Action[JsValue] =
-    (Action(parse.json) andThen rateLimitAction("enquiryCreate") andThen authAction).async { implicit request =>
+    (Action(parse.json) andThen rateLimitAction("enquiryCreate") andThen bookingsGate andThen authAction).async { implicit request =>
     request.requirePatient {
       val body = request.body
       (body \ "surgeonId").asOpt[String].flatMap(s => scala.util.Try(UUID.fromString(s)).toOption) match {
@@ -195,7 +211,7 @@ class BookingController @Inject() (
   // ─── POST /api/bookings ───────────────────────────────────────────────────
 
   def createBooking: Action[JsValue] =
-    (Action(parse.json) andThen rateLimitAction("bookingCreate") andThen authAction).async { implicit request =>
+    (Action(parse.json) andThen rateLimitAction("bookingCreate") andThen bookingsGate andThen authAction).async { implicit request =>
     request.requirePatient {
       val body = request.body
       val parsed = for {

@@ -141,4 +141,16 @@ class NotificationService @Inject() (
          |<p><strong>Message:</strong></p>
          |<p>${escapeHtml(message).replace("\n", "<br/>")}</p>""".stripMargin
     )
+
+  def sendWaitlistConfirmation(toEmail: String, unsubscribeToken: String): Future[Unit] = {
+    val unsubscribeLink = s"$frontendUrl/waitlist/unsubscribe?token=$unsubscribeToken"
+    send(
+      toEmail,
+      "You're on the Auris waitlist",
+      s"""<p>Thanks for joining the Auris waitlist.</p>
+         |<p>We're onboarding verified surgeons first. We'll email you as soon as you can book a consultation.</p>
+         |<p style="color:#666;font-size:12px">You're receiving this because you asked to join the Auris waitlist.
+         |If that wasn't you, or you've changed your mind, <a href="$unsubscribeLink">remove me from the waitlist</a>.</p>""".stripMargin
+    )
+  }
 }

@@ -429,6 +429,22 @@ object SignUpRequest { implicit val reads: Reads[SignUpRequest] = Json.reads[Sig
 case class ContactRequest(name: String, email: String, subject: Option[String], message: String)
 object ContactRequest { implicit val reads: Reads[ContactRequest] = Json.reads[ContactRequest] }
 
+case class JoinWaitlistRequest(email: String, procedureInterest: Option[String], city: Option[String], consent: Boolean)
+object JoinWaitlistRequest { implicit val reads: Reads[JoinWaitlistRequest] = Json.reads[JoinWaitlistRequest] }
+
+case class UnsubscribeWaitlistRequest(token: String)
+object UnsubscribeWaitlistRequest { implicit val reads: Reads[UnsubscribeWaitlistRequest] = Json.reads[UnsubscribeWaitlistRequest] }
+
+case class WaitlistEntry(
+                          id:                UUID,
+                          email:             String,
+                          procedureInterest: Option[String],
+                          city:              Option[String],
+                          unsubscribeToken:  String,
+                          consentedAt:       OffsetDateTime,
+                          createdAt:         OffsetDateTime
+                        )
+
 case class TokenResponse(
                           accessToken:  String,
                           refreshToken: String,

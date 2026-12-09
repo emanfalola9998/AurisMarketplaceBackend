@@ -55,7 +55,7 @@ trait PlayIntegrationSpec extends GuiceOneAppPerSuite with BeforeAndAfterEach { 
     val truncate = sqlu"""
       TRUNCATE TABLE
         refresh_tokens, email_verifications, password_resets,
-        patient_profiles, surgeon_profiles, users
+        patient_profiles, surgeon_profiles, users, waitlist_entries
       RESTART IDENTITY CASCADE
     """
     Await.result(db.run(truncate), 10.seconds)

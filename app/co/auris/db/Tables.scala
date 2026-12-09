@@ -447,3 +447,17 @@ class AuditLogTable(tag: Tag) extends Table[AuditLogEntry](tag, "audit_log") {
 }
 
 object AuditLog extends TableQuery(new AuditLogTable(_))
+
+class WaitlistEntriesTable(tag: Tag) extends Table[WaitlistEntry](tag, "waitlist_entries") {
+  def id                = column[UUID]           ("id", O.PrimaryKey)
+  def email             = column[String]         ("email")
+  def procedureInterest = column[Option[String]] ("procedure_interest")
+  def city              = column[Option[String]] ("city")
+  def unsubscribeToken  = column[String]         ("unsubscribe_token")
+  def consentedAt       = column[OffsetDateTime] ("consented_at")
+  def createdAt         = column[OffsetDateTime] ("created_at")
+
+  def * = (id, email, procedureInterest, city, unsubscribeToken, consentedAt, createdAt).mapTo[WaitlistEntry]
+}
+
+object WaitlistEntries extends TableQuery(new WaitlistEntriesTable(_))

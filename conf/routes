@@ -107,6 +107,15 @@ GET     /uploads/*file                  co.auris.controllers.UploadsController.s
 
 POST    /api/contact              co.auris.controllers.ContactController.submit
 
+# ─── Waitlist & public config ─────────────────────────────────────────────────
+# Unauthenticated — pre-launch patient waitlist, and the public feature flags
+# the frontend needs before anyone signs in.
+
+GET     /api/config                     co.auris.controllers.WaitlistController.publicConfig
+POST    /api/waitlist                   co.auris.controllers.WaitlistController.join
+POST    /api/waitlist/unsubscribe       co.auris.controllers.WaitlistController.unsubscribe
+GET     /api/admin/waitlist             co.auris.controllers.WaitlistController.adminList
+
 # ─── Health check ─────────────────────────────────────────────────────────────
 
 GET     /api/health                     co.auris.controllers.HealthController.check
