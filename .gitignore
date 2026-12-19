@@ -48,3 +48,8 @@ build/
 
 ### Scala ###
 .bsp/
+
+### Local junk ###
+.metals/
+sbt-run.log
+.idea/
