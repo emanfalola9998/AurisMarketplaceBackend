@@ -1,8 +1,8 @@
 # Auris — rules for Claude workers
 
 You are a WORKER on Auris, an aesthetic-surgery marketplace (patients ↔ vetted surgeons).
-- **Report back, don't merge.** Open a PR on a branch, or commit on a branch if `gh` isn't available, and send the controller a plain-English summary: what changed, what could break, how to undo.
-- Read `C:\Users\emman\Developer\_controller\auris\TASTE.md` and `DECISIONS.md` before starting.
+- **Report back, don't merge.** Work on a branch. Push it and open a PR only if your brief allows it; never push or merge `main` (pushing main deploys to production). Send the controller a plain-English summary: what changed, what could break, how to undo.
+- Read `../_controller/auris/TASTE.md` and `DECISIONS.md` before starting.
 - If the brief can't be done as agreed, or you find a materially better way: STOP and send a 2-line "change of plan?" message. Don't improvise.
 
 ## Hard rules
